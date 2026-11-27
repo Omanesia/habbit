@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Karsa — Behavioral & Self-Mastery OS</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        sage: {
+                            50: '#f4f7f5',
+                            100: '#e3ebe6',
+                            200: '#c6d7cd',
+                            300: '#9ebba9',
+                            400: '#749983',
+                            500: '#537c65',
+                            600: '#3f624f',
+                            700: '#344f41',
+                            800: '#2b4035',
+                            900: '#24352d',
+                        },
+                        amberwarm: {
+                            50: '#fbf8f3',
+                            100: '#f5ede0',
+                            200: '#ead8bc',
+                            300: '#ddbd90',
+                            400: '#cf9e62',
+                            500: '#c48642',
+                            600: '#b67036',
+                            700: '#97572e',
+                            800: '#7b472b',
+                            900: '#643b26',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js untuk Visualisasi Data Mingguan & Harian -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <!-- Tone.js untuk Nada Audio Minimalis saat Timer Selesai (Tanpa URL Eksternal) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        /* Kustomisasi Scrollbar & Utilitas Halus */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            scroll-behavior: smooth;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(116, 153, 131, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(116, 153, 131, 0.5);
+        }
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.5s ease-in-out;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        .tab-content {
+            animation: fadeIn 0.22s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Mencegah overscroll bounce di mobile */
+        html, body {
+            overscroll-behavior-y: none;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 font-sans antialiased selection:bg-sage-200 selection:text-sage-900 dark:selection:bg-sage-800 dark:selection:text-sage-100">
+
+    <!-- Toast / Notification Banner Pengganti alert() -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal Konfirmasi Kustom Pengganti confirm() -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <h3 id="confirm-title" class="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Konfirmasi Tindakan</h3>
+            <p id="confirm-message" class="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"></p>
+            <div class="mt-6 flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">Batal</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-sage-600 hover:bg-sage-700 text-white transition">Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 5-4-3-2-1 Ignition (Anti-Sleep Inertia) -->
+    <div id="ignition-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/80 backdrop-blur-md p-4">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-sm w-full p-8 text-center shadow-2xl">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-amberwarm-100 text-amberwarm-800 dark:bg-amberwarm-900/40 dark:text-amberwarm-300 mb-4">
+                Intervensi Prefrontal Cortex
+            </span>
+            <h3 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">Putus Negosiasi Otak</h3>
+            <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Jangan berpikir tentang beban hari ini. Gerakkan fisik sebelum hitungan mencapai nol.</p>
+            
+            <div class="my-8 flex items-center justify-center">
+                <div id="ignition-number" class="w-28 h-28 rounded-full bg-sage-50 dark:bg-sage-900/30 border-2 border-sage-500 flex items-center justify-center text-5xl font-mono font-bold text-sage-700 dark:text-sage-300 transition-transform duration-200">
+                    5
+                </div>
+            </div>
+            
+            <p id="ignition-instruction" class="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-6">
+                Siapkan posisi tubuh untuk bangkit...
+            </p>
+            
+            <button id="close-ignition-btn" class="w-full py-3 rounded-xl text-sm font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- Layout Utama: Sidebar (Desktop) + Main Content + Bottom Nav (Mobile) -->
+    <div class="min-h-screen flex flex-col md:flex-row">
+        
+        <!-- Sidebar Desktop -->
+        <aside class="hidden md:flex md:w-72 md:flex-col md:fixed md:inset-y-0 border-r border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/90 z-30">
+            <div class="p-6 flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800/80">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-sage-600 flex items-center justify-center text-white font-bold shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base tracking-tight text-zinc-900 dark:text-zinc-100">Karsa OS</h1>
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Behavioral Architecture</p>
+                    </div>
+                </div>
+                <button onclick="toggleTheme()" title="Ubah Tema" class="p-2 rounded-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+            </div>
+
+            <!-- Navigasi Menu Desktop -->
+            <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+                <button data-tab="eksekusi" onclick="switchTab('eksekusi')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-left bg-sage-50 text-sage-800 dark:bg-sage-900/40 dark:text-sage-200">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>Eksekusi Harian</span>
+                </button>
+                <button data-tab="fokus" onclick="switchTab('fokus')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition text-left">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>Blok Fokus Ultradian</span>
+                </button>
+                <button data-tab="keputusan" onclick="switchTab('keputusan')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition text-left">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path></svg>
+                    <span>Keputusan & Muhasabah</span>
+                </button>
+                <button data-tab="analitik" onclick="switchTab('analitik')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition text-left">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    <span>Laporan & Analitik</span>
+                </button>
+                <button data-tab="sinkronisasi" onclick="switchTab('sinkronisasi')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition text-left">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span>Sinkronisasi & Data</span>
+                </button>
+            </nav>
+
+            <!-- Status Real-time & Prinsip Inti -->
+            <div class="p-4 m-4 rounded-2xl bg-stone-100/80 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/50">
+                <div class="flex items-center justify-between text-xs mb-2">
+                    <span class="font-medium text-zinc-600 dark:text-zinc-400">Status Sinkronisasi</span>
+                    <span id="sync-badge-desktop" class="inline-flex items-center gap-1.5 text-sage-700 dark:text-sage-400 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-sage-500 animate-pulse"></span>
+                        Menghubungkan...
+                    </span>
+                </div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                    "Jangan menunggu perasaan siap. Bangun sistem, gerakkan fisik, biarkan otak mengikuti."
+                </p>
+            </div>
+        </aside>
+
+        <!-- Konten Utama -->
+        <main class="flex-1 md:pl-72 pb-24 md:pb-12">
+            <!-- Top Header Bar (Mobile & Desktop) -->
+            <header class="sticky top-0 z-20 bg-stone-50/85 dark:bg-zinc-950/85 backdrop-blur-md border-b border-zinc-200/70 dark:border-zinc-800/70 px-4 sm:px-8 py-4">
+                <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="md:hidden w-6 h-6 rounded-lg bg-sage-600 flex items-center justify-center text-white text-xs font-bold">K</span>
+                            <h2 id="page-title" class="text-lg sm:text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">Eksekusi Harian</h2>
+                        </div>
+                        <p id="current-date-label" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Memuat tanggal...</p>
+                    </div>
+
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <!-- Selector Tanggal untuk Mengisi / Melihat Hari Lain -->
+                        <div class="flex items-center bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 shadow-sm">
+                            <button onclick="changeSelectedDate(-1)" title="Hari Sebelumnya" class="p-1 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
+                            </button>
+                            <input type="date" id="date-picker" onchange="onDatePickerChange(this.value)" class="bg-transparent text-xs font-mono font-medium text-zinc-700 dark:text-zinc-200 focus:outline-none px-1.5">
+                            <button onclick="changeSelectedDate(1)" title="Hari Berikutnya" class="p-1 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+                            </button>
+                        </div>
+
+                        <!-- Tombol Tema Mobile -->
+                        <button onclick="toggleTheme()" class="md:hidden p-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300">
+                            <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                            <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Container Isi Halaman -->
+            <div class="max-w-5xl mx-auto px-4 sm:px-8 pt-6 space-y-6">
+
+                <!-- Banner Peringatan Neuro-Behavioral (Otomatis muncul jika kemarin bolong atau skor rendah) -->
+                <div id="smart-alert-banner" class="hidden rounded-2xl p-4 bg-amberwarm-50 dark:bg-amberwarm-950/40 border border-amberwarm-200 dark:border-amberwarm-800/60 flex items-start gap-3">
+                    <div class="p-2 rounded-xl bg-amberwarm-100 dark:bg-amberwarm-900/50 text-amberwarm-700 dark:text-amberwarm-300 shrink-0 mt-0.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <div class="flex-1">
+                        <h4 id="smart-alert-title" class="text-sm font-semibold text-amberwarm-900 dark:text-amberwarm-200">Aturan "Jangan Putus 2 Hari"</h4>
+                        <p id="smart-alert-desc" class="text-xs text-amberwarm-800/90 dark:text-amberwarm-300/90 mt-1 leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- TAB 1: EKSEKUSI HARIAN (PROTOKOL PAGI, JIKA-MAKA, HABITS) -->
+                <!-- ========================================================= -->
+                <section id="tab-eksekusi" class="tab-content space-y-6">
+                    
+                    <!-- Ringkasan Skor Harian & Tombol Intervensi 5-4-3-2-1 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="lg:col-span-2 bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                            <div class="flex items-start justify-between gap-4">
+                                <div>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-sage-600 dark:text-sage-400">Indeks Kendali Diri</span>
+                                    <div class="mt-1 flex items-baseline gap-2">
+                                        <span id="daily-score-display" class="text-3xl sm:text-4xl font-bold font-mono text-zinc-900 dark:text-zinc-100">0%</span>
+                                        <span id="daily-score-status" class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Belum ada eksekusi tercatat</span>
+                                    </div>
+                                </div>
+                                <button onclick="startIgnitionCountdown()" class="px-4 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2 shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                    <span>Hitung 5-4-3-2-1</span>
+                                </button>
+                            </div>
+                            <div class="mt-5">
+                                <div class="w-full h-2.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                                    <div id="daily-progress-bar" class="h-full bg-sage-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <div class="mt-2.5 flex justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+                                    <span id="protocol-count-label">Protokol Pagi: 0/5</span>
+                                    <span id="habit-count-label">Kebiasaan Inti: 0/0</span>
+                                    <span id="focus-count-label">Blok Fokus: 0 Menit</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Kontrol Kondisi Biologis (Energi, Mood, Jam Tidur Malam Sebelumnya) -->
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 shadow-sm space-y-4">
+                            <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center justify-between">
+                                <span>Kalibrasi Biologis</span>
+                                <span class="text-[11px] font-normal text-zinc-400">Input Objektif</span>
+                            </h3>
+                            
+                            <!-- Rating Energi -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1.5">
+                                    <span class="text-zinc-600 dark:text-zinc-400">Tingkat Energi Fisik</span>
+                                    <span id="energy-label" class="font-mono font-semibold text-sage-600 dark:text-sage-400">3 / 5</span>
+                                </div>
+                                <div class="grid grid-cols-5 gap-1.5" id="energy-selector">
+                                    <!-- Diisi lewat JS -->
+                                </div>
+                            </div>
+
+                            <!-- Kondisi Mood / Regulasi Emosi -->
+                            <div>
+                                <label class="block text-xs text-zinc-600 dark:text-zinc-400 mb-1.5">Kondisi Regulasi Pikiran</label>
+                                <select id="mood-select" onchange="updateBiologicalState()" class="w-full rounded-xl bg-stone-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-2 text-xs font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-sage-500">
+                                    <option value="tenang">Tenang & Terkendali</option>
+                                    <option value="berat">Berat / Sleep Inertia (Melawan Malas)</option>
+                                    <option value="terdistraksi">Terdistraksi / Overthinking</option>
+                                    <option value="lelah">Lelah Fisik (Butuh Pemulihan)</option>
+                                    <option value="tajam">Tajam & Berenergi Tinggi</option>
+                                </select>
+                            </div>
+
+                            <!-- Kepatuhan Batas Tidur Malam -->
+                            <div class="pt-1 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="block text-xs font-medium text-zinc-700 dark:text-zinc-300">Tidur Sebelum 22.30</span>
+                                    <span class="text-[11px] text-zinc-400">Kunci menang pagi hari</span>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="sleep-compliance-toggle" onchange="updateBiologicalState()" class="sr-only peer">
+                                    <div class="w-10 h-5 bg-zinc-200 peer-focus:outline-none rounded-full peer dark:bg-zinc-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sage-600"></div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grid 2 Kolom: Protokol Reset Pagi & Implementation Intentions (Jika-Maka) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <!-- Protokol Reset Pagi (Anti-Sleep Inertia) -->
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">Protokol Reset Pagi</h3>
+                                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Eksekusi mekanis 15 menit pertama untuk membuang adenosin</p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-sage-50 dark:bg-sage-900/30 text-sage-700 dark:text-sage-300 text-xs font-mono font-medium">Fase 1</span>
+                            </div>
+
+                            <div id="morning-protocol-list" class="space-y-2.5">
+                                <!-- Item Protokol Pagi dirender oleh JS -->
+                            </div>
+                        </div>
+
+                        <!-- Implementation Intentions ("Jika - Maka") -->
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div>
+                                        <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">Arsitektur Jika — Maka</h3>
+                                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Tetapkan malam sebelumnya agar pagi hari bebas negosiasi</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-lg bg-amberwarm-50 dark:bg-amberwarm-900/30 text-amberwarm-700 dark:text-amberwarm-300 text-xs font-mono font-medium">Gollwitzer</span>
+                                </div>
+
+                                <div class="space-y-3 bg-stone-50 dark:bg-zinc-800/50 p-4 rounded-xl border border-zinc-200/60 dark:border-zinc-700/50">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">JIKA (Situasi & Waktu Spesifik)</label>
+                                        <input type="text" id="if-trigger-input" placeholder="Contoh: Selesai shalat Subuh pukul 04.50..." class="w-full rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 px-3 py-2 text-xs sm:text-sm text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-sage-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">MAKA SAYA AKAN (Tindakan Fisik 2 Menit Pertama)</label>
+                                        <input type="text" id="then-action-input" placeholder="Contoh: Duduk di meja, buka dokumen, tulis 3 kalimat..." class="w-full rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 px-3 py-2 text-xs sm:text-sm text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-sage-500">
+                                    </div>
+                                    <div class="flex items-center justify-between pt-2">
+                                        <button onclick="saveImplementationIntention()" class="px-4 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold hover:opacity-90 transition">
+                                            Kunci Komitmen
+                                        </button>
+                                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                                            <input type="checkbox" id="intention-executed-check" onchange="toggleIntentionExecuted()" class="w-4 h-4 rounded text-sage-600 focus:ring-sage-500 border-zinc-300">
+                                            <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Sudah Dieksekusi</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                                <span>Prinsip Aturan 2 Menit:</span>
+                                <span class="font-medium text-zinc-700 dark:text-zinc-300">Perkecil standar mulai hingga mustahil ditolak</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pelacak Kebiasaan Inti (Daily Habits & Pembentukan Identitas) -->
+                    <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">Fondasi Kebiasaan & Pembentukan Identitas</h3>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Otak menghitung jumlah pengulangan saraf, bukan sekadar kalender 60 hari.</p>
+                            </div>
+                            <form onsubmit="addNewHabit(event)" class="flex gap-2">
+                                <input type="text" id="new-habit-input" placeholder="Tambah kebiasaan baru..." class="rounded-xl bg-stone-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-2 text-xs text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-sage-500 w-44 sm:w-56">
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold transition shrink-0">
+                                    + Tambah
+                                </button>
+                            </form>
+                        </div>
+
+                        <div id="habits-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Daftar kebiasaan dirender oleh JS -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 2: BLOK FOKUS ULTRADIAN (90 / 45 MENIT DEEP WORK)      -->
+                <!-- ========================================================= -->
+                <section id="tab-fokus" class="tab-content hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        
+                        <!-- Timer Ring Minimalis -->
+                        <div class="lg:col-span-7 bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center text-center">
+                            <div class="flex items-center gap-2 bg-stone-100 dark:bg-zinc-800 p-1 rounded-xl mb-6">
+                                <button onclick="setTimerPreset(25)" id="preset-25" class="preset-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 transition">25m Inisiasi</button>
+                                <button onclick="setTimerPreset(45)" id="preset-45" class="preset-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm transition">45m Kognitif</button>
+                                <button onclick="setTimerPreset(90)" id="preset-90" class="preset-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 transition">90m Ultradian</button>
+                            </div>
+
+                            <!-- SVG Progress Ring -->
+                            <div class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+                                <svg class="w-full h-full" viewBox="0 0 120 120">
+                                    <circle class="text-zinc-100 dark:text-zinc-800" stroke-width="6" stroke="currentColor" fill="transparent" r="52" cx="60" cy="60"/>
+                                    <circle id="timer-progress-ring" class="progress-ring__circle text-sage-600" stroke-width="6" stroke-dasharray="326.72" stroke-dashoffset="0" stroke-linecap="round" stroke="currentColor" fill="transparent" r="52" cx="60" cy="60"/>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span id="timer-display" class="text-4xl sm:text-5xl font-mono font-bold tracking-tight text-zinc-900 dark:text-zinc-100">45:00</span>
+                                    <span id="timer-state-label" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5">Siap Eksekusi</span>
+                                </div>
+                            </div>
+
+                            <!-- Target Sesi -->
+                            <div class="w-full max-w-md mt-6">
+                                <input type="text" id="focus-task-input" placeholder="Satu target spesifik sesi ini (misal: Menyusun Bab 2 / Analisis Data)..." class="w-full text-center rounded-xl bg-stone-50 dark:bg-zinc-800/70 border border-zinc-200 dark:border-zinc-700 px-4 py-2.5 text-xs sm:text-sm text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-sage-500">
+                            </div>
+
+                            <!-- Kontrol Timer -->
+                            <div class="mt-6 flex items-center gap-3">
+                                <button id="timer-start-btn" onclick="toggleFocusTimer()" class="px-7 py-3 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold shadow-sm transition">
+                                    Mulai Sesi
+                                </button>
+                                <button onclick="resetFocusTimer()" class="px-4 py-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-sm font-medium transition">
+                                    Reset
+                                </button>
+                                <button onclick="completeFocusSessionManual()" title="Catat Sesi Selesai" class="px-4 py-3 rounded-xl border border-sage-200 dark:border-sage-800 text-sage-700 dark:text-sage-300 hover:bg-sage-50 dark:hover:bg-sage-900/30 text-sm font-medium transition">
+                                    Selesai
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Log Sesi Fokus Hari Ini & Panduan Ultradian -->
+                        <div class="lg:col-span-5 space-y-6">
+                            <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+                                <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 mb-3">Log Sesi Fokus (<span id="focus-log-date">Hari Ini</span>)</h3>
+                                <div id="focus-sessions-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                                    <!-- Log sesi dirender oleh JS -->
+                                </div>
+                            </div>
+
+                            <div class="bg-sage-50/70 dark:bg-sage-950/30 border border-sage-200/70 dark:border-sage-900/60 rounded-2xl p-5">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-sage-800 dark:text-sage-300 mb-2">Riset Ultradian Rhythm (Nathaniel Kleitman)</h4>
+                                <p class="text-xs text-sage-900/80 dark:text-sage-200/80 leading-relaxed">
+                                    Otak manusia bekerja optimal dalam siklus fokus 45–90 menit, diikuti jeda pemulihan 15 menit tanpa layar ponsel. Tempatkan blok pertama di pagi hari saat <em>Prefrontal Cortex</em> masih segar sebelum tergerus kelelahan mengambil keputusan.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 3: PENGAMBILAN KEPUTUSAN 10-10-10 & JURNAL MUHASABAH   -->
+                <!-- ========================================================= -->
+                <section id="tab-keputusan" class="tab-content hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <!-- Decision Making Matrix (10-10-10 & Second-Order Thinking) -->
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                            <div>
+                                <span class="text-xs font-semibold text-amberwarm-600 dark:text-amberwarm-400">Alat Anti-Penundaan & Manajemen Risiko</span>
+                                <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 mt-0.5">Matriks Keputusan 10-10-10</h3>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Gunakan saat muncul dorongan menunda atau menghadapi dilema tindakan.</p>
+                            </div>
+
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Dilema / Dorongan yang Dihadapi</label>
+                                    <input type="text" id="dm-dilemma" placeholder="Contoh: Tidur lagi 1 jam vs langsung mulai kerjakan proposal..." class="w-full rounded-xl bg-stone-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-sage-500">
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <div class="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60">
+                                        <span class="block text-[11px] font-bold text-zinc-500">10 Menit Ke Depan</span>
+                                        <textarea id="dm-10m" rows="2" placeholder="Rasa nyaman sesaat / lega..." class="mt-1 w-full bg-transparent text-xs focus:outline-none resize-none"></textarea>
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60">
+                                        <span class="block text-[11px] font-bold text-zinc-500">10 Bulan Ke Depan</span>
+                                        <textarea id="dm-10mo" rows="2" placeholder="Dampak pada progres & karakter..." class="mt-1 w-full bg-transparent text-xs focus:outline-none resize-none"></textarea>
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60">
+                                        <span class="block text-[11px] font-bold text-zinc-500">10 Tahun Ke Depan</span>
+                                        <textarea id="dm-10y" rows="2" placeholder="Nilai prinsip jangka panjang..." class="mt-1 w-full bg-transparent text-xs focus:outline-none resize-none"></textarea>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3 pt-1">
+                                    <div>
+                                        <label class="block text-[11px] text-zinc-500 mb-1">Dampak Jangka Panjang (1-10)</label>
+                                        <input type="range" id="dm-impact" min="1" max="10" value="8" oninput="updateDecisionScore()" class="w-full accent-sage-600">
+                                        <div class="flex justify-between text-[10px] font-mono text-zinc-400"><span>1</span><span id="dm-impact-val" class="font-bold text-sage-600">8</span><span>10</span></div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-zinc-500 mb-1">Risiko Penyesalan jika Ditunda (1-10)</label>
+                                        <input type="range" id="dm-risk" min="1" max="10" value="8" oninput="updateDecisionScore()" class="w-full accent-amberwarm-600">
+                                        <div class="flex justify-between text-[10px] font-mono text-zinc-400"><span>1</span><span id="dm-risk-val" class="font-bold text-amberwarm-600">8</span><span>10</span></div>
+                                    </div>
+                                </div>
+
+                                <div class="p-3.5 rounded-xl bg-sage-50 dark:bg-sage-950/40 border border-sage-200 dark:border-sage-800/60 flex items-center justify-between">
+                                    <div>
+                                        <span class="text-[11px] font-medium text-sage-800 dark:text-sage-300">Rekomendasi Objektif:</span>
+                                        <p id="dm-verdict" class="text-xs font-bold text-sage-900 dark:text-sage-100 mt-0.5">Eksekusi Sekarang (Prioritas Tinggi)</p>
+                                    </div>
+                                    <button onclick="saveDecisionLog()" class="px-3.5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold transition">
+                                        Simpan Keputusan
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Riwayat Keputusan -->
+                            <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                                <h4 class="text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-2">Catatan Keputusan Terakhir</h4>
+                                <div id="decision-history-list" class="space-y-2 max-h-40 overflow-y-auto"></div>
+                            </div>
+                        </div>
+
+                        <!-- Jurnal Muhasabah & Audit Diri Malam -->
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+                            <div class="space-y-4">
+                                <div>
+                                    <span class="text-xs font-semibold text-sage-600 dark:text-sage-400">Riyadhatun Nafs & Metakognisi</span>
+                                    <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 mt-0.5">Audit Muhasabah Harian</h3>
+                                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Evaluasi objektif tanpa menghakimi diri secara emosional.</p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">1. Kemenangan Kendali Diri Hari Ini</label>
+                                    <textarea id="muhasabah-win" rows="2" placeholder="Momen di mana saya berhasil mengalahkan rasa malas / menunda..." class="w-full rounded-xl bg-stone-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-sage-500"></textarea>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">2. Pemicu Penundaan / Kebocoran Energi</label>
+                                    <textarea id="muhasabah-trigger" rows="2" placeholder="Jam berapa saya lengah dan apa pemicu lingkungannya?" class="w-full rounded-xl bg-stone-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-sage-500"></textarea>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">3. Rekayasa Lingkungan untuk Besok Pagi</label>
+                                    <textarea id="muhasabah-fix" rows="2" placeholder="Satu perubahan fisik (misal: HP ditaruh di ruang tamu sebelum tidur)..." class="w-full rounded-xl bg-stone-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-sage-500"></textarea>
+                                </div>
+                            </div>
+
+                            <div class="pt-2 flex items-center justify-between">
+                                <span id="muhasabah-saved-status" class="text-[11px] text-zinc-400">Otomatis tersimpan per tanggal</span>
+                                <button onclick="saveMuhasabah()" class="px-5 py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold hover:opacity-90 transition">
+                                    Simpan Audit Malam
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 4: LAPORAN & ANALITIK PROGRES (HARIAN, MINGGUAN, BULANAN) -->
+                <!-- ========================================================= -->
+                <section id="tab-analitik" class="tab-content hidden space-y-6">
+                    
+                    <!-- Behavioral Feedback Engine Card -->
+                    <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <div class="flex items-center gap-2.5 mb-3">
+                            <div class="w-8 h-8 rounded-xl bg-sage-100 dark:bg-sage-900/50 text-sage-700 dark:text-sage-300 flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Umpan Balik Arsitektur Perilaku (Analisis Pola Nyata)</h3>
+                                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Dihitung dari korelasi tidur, energi, dan eksekusi harianmu</p>
+                            </div>
+                        </div>
+                        <div id="behavioral-feedback-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+                            <!-- Diisi otomatis oleh Behavioral Feedback Engine -->
+                        </div>
+                    </div>
+
+                    <!-- Metrik Ringkasan Utama -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
+                            <span class="text-xs text-zinc-500 dark:text-zinc-400">Rata-rata 7 Hari</span>
+                            <div id="stat-weekly-avg" class="text-2xl font-bold font-mono text-zinc-900 dark:text-zinc-100 mt-1">0%</div>
+                            <span class="text-[11px] text-sage-600 dark:text-sage-400">Indeks Konsistensi</span>
+                        </div>
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
+                            <span class="text-xs text-zinc-500 dark:text-zinc-400">Total Repetisi Aktif</span>
+                            <div id="stat-total-days" class="text-2xl font-bold font-mono text-zinc-900 dark:text-zinc-100 mt-1">0 Hari</div>
+                            <span class="text-[11px] text-zinc-500">Jalur saraf terbangun</span>
+                        </div>
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
+                            <span class="text-xs text-zinc-500 dark:text-zinc-400">Kepatuhan Tidur</span>
+                            <div id="stat-sleep-rate" class="text-2xl font-bold font-mono text-zinc-900 dark:text-zinc-100 mt-1">0%</div>
+                            <span class="text-[11px] text-zinc-500">Sebelum 22.30 WIB</span>
+                        </div>
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
+                            <span class="text-xs text-zinc-500 dark:text-zinc-400">Total Fokus Dalam</span>
+                            <div id="stat-focus-hours" class="text-2xl font-bold font-mono text-zinc-900 dark:text-zinc-100 mt-1">0.0 Jam</div>
+                            <span class="text-[11px] text-amberwarm-600 dark:text-amberwarm-400">30 Hari Terakhir</span>
+                        </div>
+                    </div>
+
+                    <!-- Grafik Mingguan: Tren Konsistensi & Korelasi Energi -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+                            <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 mb-1">Tren Konsistensi 7 Hari Terakhir</h3>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">Persentase penyelesaian protokol & kebiasaan harian</p>
+                            <div class="h-60 w-full">
+                                <canvas id="weeklyConsistencyChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+                            <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 mb-1">Korelasi Energi Fisik vs Menit Fokus</h3>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">Membuktikan disiplin tetap berjalan meski energi fluktuatif</p>
+                            <div class="h-60 w-full">
+                                <canvas id="energyFocusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Heatmap Bulanan 90 Hari (Riset Phillippa Lally - Otomatisasi Saraf) -->
+                    <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Peta Repetisi Saraf 90 Hari (Riset Phillippa Lally)</h3>
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Fokus pada frekuensi repetisi & aturan "Jangan putus 2 hari berturut-turut", bukan mitos kalender kaku.</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 text-[11px] text-zinc-500">
+                                <span>Rendah</span>
+                                <span class="w-3 h-3 rounded-sm bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"></span>
+                                <span class="w-3 h-3 rounded-sm bg-sage-200 dark:bg-sage-900"></span>
+                                <span class="w-3 h-3 rounded-sm bg-sage-400 dark:bg-sage-700"></span>
+                                <span class="w-3 h-3 rounded-sm bg-sage-600 dark:bg-sage-500"></span>
+                                <span>Tinggi</span>
+                            </div>
+                        </div>
+
+                        <div id="heatmap-container" class="grid grid-cols-15 sm:grid-cols-18 md:grid-cols-30 gap-1.5 py-2">
+                            <!-- 90 kotak hari dirender lewat JS -->
+                        </div>
+                        <p id="heatmap-hover-info" class="text-xs text-zinc-500 dark:text-zinc-400 mt-3 font-mono">
+                            Ketuk atau arahkan kursor ke kotak tanggal untuk melihat rincian harian.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 5: SINKRONISASI LINTAS PERANGKAT & BACKUP DATA        -->
+                <!-- ========================================================= -->
+                <section id="tab-sinkronisasi" class="tab-content hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <!-- Status Real-Time Cloud Sync -->
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">Sinkronisasi Real-Time (Android & Laptop)</h3>
+                                <span id="sync-status-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-sage-100 text-sage-800 dark:bg-sage-900/40 dark:text-sage-300">
+                                    Aktif
+                                </span>
+                            </div>
+                            <p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                                Setiap perubahan yang kamu lakukan di ponsel Android saat bangun pagi akan otomatis tersinkronisasi secara real-time saat kamu membuka laptop untuk bekerja.
+                            </p>
+
+                            <div class="p-4 rounded-xl bg-stone-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-700/60 space-y-2">
+                                <span class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500">ID Ruang Kerja (User UID)</span>
+                                <div class="flex items-center gap-2">
+                                    <code id="user-uid-display" class="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 overflow-x-auto select-all">Memuat identitas...</code>
+                                    <button onclick="copyUserId()" class="px-3 py-2 rounded-lg bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 dark:hover:bg-zinc-600 text-xs font-medium transition shrink-0">
+                                        Salin
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Fitur Simulasi Data Contoh 14 Hari agar User Bisa Melihat Analitik Langsung Jika Baru Mulai -->
+                            <div class="pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                                <h4 class="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Kalibrasi Awal / Simulasi Data</h4>
+                                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-3">
+                                    Ingin melihat bagaimana grafik analitik & umpan balik perilaku bekerja dengan data 14 hari? Kamu bisa memuat data simulasi atau meresetnya kapan saja.
+                                </p>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="seedSampleData()" class="px-3.5 py-2 rounded-xl bg-sage-50 dark:bg-sage-900/30 border border-sage-200 dark:border-sage-800 text-sage-700 dark:text-sage-300 text-xs font-semibold hover:bg-sage-100 transition">
+                                        Isi Data Contoh 14 Hari
+                                    </button>
+                                    <button onclick="confirmClearAllData()" class="px-3.5 py-2 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 text-xs font-semibold hover:bg-red-100 transition">
+                                        Hapus Semua Data
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Export & Import JSON Backup -->
+                        <div class="bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                            <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">Cadangan & Pemulihan Data (JSON)</h3>
+                            <p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                                Simpan salinan penuh riwayat pembentukan karakter, jurnal muhasabah, dan metrik kebiasaanmu dalam format JSON untuk arsip pribadi atau transfer antar perangkat secara manual.
+                            </p>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                                <button onclick="exportDataJSON()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold hover:opacity-90 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                    <span>Ekspor Backup (.json)</span>
+                                </button>
+
+                                <label class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-stone-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-semibold hover:bg-stone-200 dark:hover:bg-zinc-700 cursor-pointer transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                    <span>Impor Backup (.json)</span>
+                                    <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden">
+                                </label>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-amberwarm-50/70 dark:bg-amberwarm-950/20 border border-amberwarm-200/60 dark:border-amberwarm-900/40 mt-4">
+                                <h4 class="text-xs font-bold text-amberwarm-900 dark:text-amberwarm-300">Tips Akses Cepat Android (PWA Shortcut)</h4>
+                                <p class="text-[11px] text-amberwarm-800/90 dark:text-amberwarm-300/80 mt-1 leading-relaxed">
+                                    Buka halaman ini di Chrome Android, ketuk menu titik tiga di pojok kanan atas, lalu pilih <strong>"Tambahkan ke Layar Utama" (Add to Home Screen)</strong> agar Karsa OS berjalan layar penuh seperti aplikasi native saat alarm Subuh berbunyi.
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+            </div>
+        </main>
+
+        <!-- Bottom Navigation Bar (Khusus Mobile / Android) -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 px-2 py-1.5 flex items-center justify-around">
+            <button data-tab="eksekusi" onclick="switchTab('eksekusi')" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-sage-700 dark:text-sage-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span class="text-[10px] font-semibold mt-1">Eksekusi</span>
+            </button>
+            <button data-tab="fokus" onclick="switchTab('fokus')" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-zinc-500 dark:text-zinc-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span class="text-[10px] font-medium mt-1">Fokus</span>
+            </button>
+            <button data-tab="keputusan" onclick="switchTab('keputusan')" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-zinc-500 dark:text-zinc-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path></svg>
+                <span class="text-[10px] font-medium mt-1">Keputusan</span>
+            </button>
+            <button data-tab="analitik" onclick="switchTab('analitik')" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-zinc-500 dark:text-zinc-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                <span class="text-[10px] font-medium mt-1">Analitik</span>
+            </button>
+            <button data-tab="sinkronisasi" onclick="switchTab('sinkronisasi')" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-zinc-500 dark:text-zinc-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                <span class="text-[10px] font-medium mt-1">Sync</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Script Utama & Firebase Real-Time Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. KONFIGURASI STATE & DATA DEFAULT BERBASIS SAINS PERILAKU
+        // =========================================================================
+        const DEFAULT_MORNING_PROTOCOLS = [
+            { id: 'p1', title: 'Aturan 5-4-3-2-1: Kaki menyentuh lantai tanpa membuka HP', desc: 'Memutus default mode network & mencegah scrolling pasif di kasur' },
+            { id: 'p2', title: 'Basuh Wajah Air Dingin / Wudhu & Shalat Subuh', desc: 'Aktivasi Mammalian Dive Reflex & saraf vagus untuk kewaspadaan' },
+            { id: 'p3', title: 'Minum 400–500 ml Air Putih Segar', desc: 'Rehidrasi sel otak setelah 6–7 jam puasa cairan malam hari' },
+            { id: 'p4', title: 'Paparan Cahaya Langit Pagi (5–10 Menit)', desc: 'Riset Huberman: memicu kortisol sehat & menyetel ritme sirkadian' },
+            { id: 'p5', title: 'Eksekusi Aturan 2 Menit Pertama pada Tugas Utama', desc: 'Memulai aksi fisik kecil sebelum otak bernegosiasi menunda' }
+        ];
+
+        const DEFAULT_HABITS = [
+            { id: 'h1', name: 'Dzikir / Kontemplasi Hening 10 Menit', category: 'Spiritual & Ketenangan' },
+            { id: 'h2', name: 'Olahraga / Gerak Fisik Minimal 20 Menit', category: 'Energi Biologis' },
+            { id: 'h3', name: 'Membaca / Belajar Mendalam Tanpa Distraksi', category: 'Kapasitas Kognitif' },
+            { id: 'h4', name: 'Puasa Layar 45 Menit Sebelum Tidur', category: 'Regulasi Dopamin' }
+        ];
+
+        // State Global Aplikasi
+        window.appState = {
+            selectedDate: getTodayDateString(),
+            habits: [...DEFAULT_HABITS],
+            dailyRecords: {}, // key: 'YYYY-MM-DD' -> object record
+            decisions: [],    // array log keputusan 10-10-10
+            theme: 'light'
+        };
+
+        // Variabel Firebase
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let isFirebaseReady = false;
+        let unsubscribeDaily = null;
+        let unsubscribeProfile = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'karsa-self-mastery-os';
+
+        // =========================================================================
+        // 2. UTILITAS TANGGAL & NOTIFIKASI UI (TANPA ALERT / CONFIRM)
+        // =========================================================================
+        function getTodayDateString() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        function formatDateIndo(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            return dateObj.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColors = {
+                success: 'bg-sage-800 text-white border-sage-700',
+                warning: 'bg-amberwarm-800 text-white border-amberwarm-700',
+                error: 'bg-red-800 text-white border-red-700',
+                info: 'bg-zinc-900 dark:bg-zinc-800 text-white border-zinc-700'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-medium flex items-center justify-between gap-3 transition-all duration-300 transform translate-y-0 opacity-100 ${bgColors[type] || bgColors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        };
+
+        window.showConfirmModal = function(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+            cancelBtn.onclick = cleanup;
+        };
+
+        // =========================================================================
+        // 3. INISIALISASI FIREBASE REAL-TIME SYNC (MEMATUHI ATURAN STRICT PATHS)
+        // =========================================================================
+        async function initFirebaseSync() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    updateSyncStatus('Mode Lokal (Offline)', false);
+                    return;
+                }
+
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // RULE 3: Auth sebelum melakukan query Firestore
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (!user) return;
+                    currentUser = user;
+                    isFirebaseReady = true;
+                    document.getElementById('user-uid-display').textContent = user.uid;
+                    updateSyncStatus('Tersinkronisasi Real-Time', true);
+                    attachRealtimeListeners(user.uid);
+                });
+            } catch (error) {
+                console.error("Firebase init error:", error);
+                updateSyncStatus('Mode Memori Lokal', false);
+            }
+        }
+
+        function updateSyncStatus(label, isOnline) {
+            const desktopBadge = document.getElementById('sync-badge-desktop');
+            const statusPill = document.getElementById('sync-status-pill');
+            if (desktopBadge) {
+                desktopBadge.innerHTML = isOnline
+                    ? `<span class="w-2 h-2 rounded-full bg-sage-500 animate-pulse"></span> ${label}`
+                    : `<span class="w-2 h-2 rounded-full bg-amberwarm-500"></span> ${label}`;
+            }
+            if (statusPill) {
+                statusPill.textContent = label;
+            }
+        }
+
+        // RULE 1 & RULE 2: Strict Path `/artifacts/{appId}/users/{userId}/{collectionName}` tanpa compound queries
+        function attachRealtimeListeners(userId) {
+            if (!db || !userId) return;
+
+            if (unsubscribeProfile) unsubscribeProfile();
+            if (unsubscribeDaily) unsubscribeDaily();
+
+            // Listener 1: Profil Habits & Decisions
+            const profileDocRef = doc(db, 'artifacts', appId, 'users', userId, 'karsa_profile', 'main');
+            unsubscribeProfile = onSnapshot(profileDocRef, (snapshot) => {
+                if (snapshot.exists()) {
+                    const data = snapshot.data();
+                    if (Array.isArray(data.habits) && data.habits.length > 0) {
+                        window.appState.habits = data.habits;
+                    }
+                    if (Array.isArray(data.decisions)) {
+                        window.appState.decisions = data.decisions;
+                    }
+                    renderAllUI();
+                } else {
+                    // Simpan default awal jika dokumen profil belum ada
+                    syncProfileToCloud();
+                }
+            }, (err) => {
+                console.error("Profile snapshot error:", err);
+            });
+
+            // Listener 2: Koleksi Rekam Harian (Daily Records)
+            const dailyColRef = collection(db, 'artifacts', appId, 'users', userId, 'karsa_daily_records');
+            unsubscribeDaily = onSnapshot(dailyColRef, (snapshot) => {
+                snapshot.forEach((docSnap) => {
+                    window.appState.dailyRecords[docSnap.id] = docSnap.data();
+                });
+                renderAllUI();
+            }, (err) => {
+                console.error("Daily records snapshot error:", err);
+            });
+        }
+
+        async function syncProfileToCloud() {
+            if (!isFirebaseReady || !currentUser || !db) return;
+            try {
+                const profileDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'karsa_profile', 'main');
+                await setDoc(profileDocRef, {
+                    habits: window.appState.habits,
+                    decisions: window.appState.decisions,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Gagal menyimpan profil ke cloud:", err);
+            }
+        }
+
+        async function syncDailyRecordToCloud(dateStr) {
+            if (!isFirebaseReady || !currentUser || !db) return;
+            try {
+                const record = getOrCreateDailyRecord(dateStr);
+                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'karsa_daily_records', dateStr);
+                await setDoc(docRef, {
+                    ...record,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Gagal menyimpan catatan harian:", err);
+            }
+        }
+
+        // =========================================================================
+        // 4. MANAJEMEN RECORD HARIAN & KALKULASI SKOR
+        // =========================================================================
+        function getOrCreateDailyRecord(dateStr) {
+            if (!window.appState.dailyRecords[dateStr]) {
+                window.appState.dailyRecords[dateStr] = {
+                    date: dateStr,
+                    protocols: {}, // { p1: true, ... }
+                    habits: {},    // { h1: true, ... }
+                    energy: 3,
+                    mood: 'tenang',
+                    sleepBeforeTarget: false,
+                    ifTrigger: '',
+                    thenAction: '',
+                    intentionExecuted: false,
+                    focusSessions: [], // [{ id, task, minutes, timestamp }]
+                    muhasabah: { win: '', trigger: '', fix: '' }
+                };
+            }
+            return window.appState.dailyRecords[dateStr];
+        }
+
+        function calculateDailyScore(record) {
+            if (!record) return 0;
+            const totalProtocols = DEFAULT_MORNING_PROTOCOLS.length;
+            const completedProtocols = DEFAULT_MORNING_PROTOCOLS.filter(p => record.protocols?.[p.id]).length;
+
+            const habitsList = window.appState.habits;
+            const totalHabits = habitsList.length;
+            const completedHabits = habitsList.filter(h => record.habits?.[h.id]).length;
+
+            const sleepBonus = record.sleepBeforeTarget ? 1 : 0;
+            const intentionBonus = record.intentionExecuted ? 1 : 0;
+            const focusBonus = (record.focusSessions && record.focusSessions.length > 0) ? 1 : 0;
+
+            const totalPointsPossible = totalProtocols + totalHabits + 3;
+            const earnedPoints = completedProtocols + completedHabits + sleepBonus + intentionBonus + focusBonus;
+
+            return totalPointsPossible > 0 ? Math.round((earnedPoints / totalPointsPossible) * 100) : 0;
+        }
+
+        // =========================================================================
+        // 5. NAVIGASI, TEMA & TANGGAL
+        // =========================================================================
+        window.switchTab = function(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            const titles = {
+                eksekusi: 'Eksekusi Harian',
+                fokus: 'Blok Fokus Ultradian',
+                keputusan: 'Keputusan & Muhasabah',
+                analitik: 'Laporan & Analitik Progres',
+                sinkronisasi: 'Sinkronisasi & Cadangan Data'
+            };
+            document.getElementById('page-title').textContent = titles[tabName] || 'Karsa OS';
+
+            // Update styling tombol navigasi desktop
+            document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-left bg-sage-50 text-sage-800 dark:bg-sage-900/40 dark:text-sage-200';
+                } else {
+                    btn.className = 'nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition text-left';
+                }
+            });
+
+            // Update styling tombol navigasi mobile
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-sage-700 dark:text-sage-400 font-semibold';
+                } else {
+                    btn.className = 'nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-zinc-500 dark:text-zinc-400 font-medium';
+                }
+            });
+
+            if (tabName === 'analitik') {
+                renderAnalytics();
+            }
+        };
+
+        window.toggleTheme = function() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                window.appState.theme = 'light';
+            } else {
+                html.classList.add('dark');
+                window.appState.theme = 'dark';
+            }
+            if (!document.getElementById('tab-analitik').classList.contains('hidden')) {
+                renderAnalytics();
+            }
+        };
+
+        window.onDatePickerChange = function(newDate) {
+            if (!newDate) return;
+            window.appState.selectedDate = newDate;
+            renderAllUI();
+        };
+
+        window.changeSelectedDate = function(deltaDays) {
+            const [y, m, d] = window.appState.selectedDate.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d + deltaDays);
+            const offset = dateObj.getTimezoneOffset() * 60000;
+            window.appState.selectedDate = new Date(dateObj - offset).toISOString().split('T')[0];
+            renderAllUI();
+        };
+
+        // =========================================================================
+        // 6. INTERAKSI EKSEKUSI HARIAN (PROTOKOL PAGI, HABITS, JIKA-MAKA)
+        // =========================================================================
+        window.toggleMorningProtocol = function(protocolId) {
+            const dateStr = window.appState.selectedDate;
+            const record = getOrCreateDailyRecord(dateStr);
+            record.protocols[protocolId] = !record.protocols[protocolId];
+            renderAllUI();
+            syncDailyRecordToCloud(dateStr);
+        };
+
+        window.toggleHabitItem = function(habitId) {
+            const dateStr = window.appState.selectedDate;
+            const record = getOrCreateDailyRecord(dateStr);
+            record.habits[habitId] = !record.habits[habitId];
+            renderAllUI();
+            syncDailyRecordToCloud(dateStr);
+        };
+
+        window.addNewHabit = function(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-habit-input');
+            const name = input.value.trim();
+            if (!name) return;
+
+            const newHabit = {
+                id: 'h_' + Date.now(),
+                name: name,
+                category: 'Kebiasaan Kustom'
+            };
+            window.appState.habits.push(newHabit);
+            input.value = '';
+            renderAllUI();
+            syncProfileToCloud();
+            showToast('Kebiasaan baru ditambahkan ke sistem.', 'success');
+        };
+
+        window.deleteHabitItem = function(habitId) {
+            showConfirmModal(
+                'Hapus Kebiasaan?',
+                'Kebiasaan ini akan dihapus dari daftar harianmu. Riwayat skor sebelumnya tetap tersimpan.',
+                () => {
+                    window.appState.habits = window.appState.habits.filter(h => h.id !== habitId);
+                    renderAllUI();
+                    syncProfileToCloud();
+                    showToast('Kebiasaan dihapus.', 'info');
+                }
+            );
+        };
+
+        window.setEnergyRating = function(val) {
+            const dateStr = window.appState.selectedDate;
+            const record = getOrCreateDailyRecord(dateStr);
+            record.energy = val;
+            renderAllUI();
+            syncDailyRecordToCloud(dateStr);
+        };
+
+        window.updateBiologicalState = function() {
+            const dateStr = window.appState.selectedDate;
+            const record = getOrCreateDailyRecord(dateStr);
+            record.mood = document.getElementById('mood-select').value;
+            record.sleepBeforeTarget = document.getElementById('sleep-compliance-toggle').checked;
+            renderAllUI();
+            syncDailyRecordToCloud(dateStr);
+        };
+
+        window.saveImplementationIntention = function() {
+            const dateStr = window.appState.selectedDate;
+            const record = getOrCreateDailyRecord(dateStr);
+            record.ifTrigger = document.getElementById('if-trigger-input').value.trim();
+            record.thenAction = document.getElementById('then-action-input').value.trim();
+            record.intentionExecuted = document.getElementById('intention-executed-check').checked;
+            renderAllUI();
+            syncDailyRecordToCloud(dateStr);
+            showToast('Komitmen Jika-Maka dikunci.', 'success');
+        };
+
+        window.toggleIntentionExecuted = function() {
+            const dateStr = window.appState.selectedDate;
+            const record = getOrCreateDailyRecord(dateStr);
+            record.ifTrigger = document.getElementById('if-trigger-input').value.trim();
+            record.thenAction = document.getElementById('then-action-input').value.trim();
+            record.intentionExecuted = document.getElementById('intention-executed-check').checked;
+            renderAllUI();
+            syncDailyRecordToCloud(dateStr);
+            if (record.intentionExecuted) {
+                showToast('Eksekusi Jika-Maka tercatat! Momentum terbentuk.', 'success');
+            }
+        };
+
+        // =========================================================================
+        // 7. INTERVENSI HITUNG MUNDUR 5-4-3-2-1 (MEL ROBBINS)
+        // =========================================================================
+        let ignitionInterval = null;
+        window.startIgnitionCountdown = function() {
+            const modal = document.getElementById('ignition-modal');
+            const numEl = document.getElementById('ignition-number');
+            const instEl = document.getElementById('ignition-instruction');
+            const closeBtn = document.getElementById('close-ignition-btn');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            let count = 5;
+            numEl.textContent = count;
+            instEl.textContent = 'Putus lamunan. Fokus pada gerakan fisik...';
+
+            if (ignitionInterval) clearInterval(ignitionInterval);
+
+            ignitionInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    numEl.textContent = count;
+                    numEl.classList.add('scale-110');
+                    setTimeout(() => numEl.classList.remove('scale-110'), 150);
+                } else {
+                    clearInterval(ignitionInterval);
+                    numEl.textContent = 'GERAK';
+                    numEl.classList.remove('text-5xl');
+                    numEl.classList.add('text-2xl', 'bg-sage-600', 'text-white');
+                    instEl.textContent = 'Turunkan kaki ke lantai / mulai langkah pertama SEKARANG!';
+                    playGentleChime();
+                }
+            }, 900);
+
+            closeBtn.onclick = () => {
+                clearInterval(ignitionInterval);
+                numEl.classList.add('text-5xl');
+                numEl.classList.remove('text-2xl', 'bg-sage-600', 'text-white');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+        };
+
+        function playGentleChime() {
+            try {
+                if (typeof Tone !== 'undefined') {
+                    const synth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.05, decay: 0.4, sustain: 0.1, release: 1.2 }
+                    }).toDestination();
+                    synth.triggerAttackRelease('C5', '8n');
+                    setTimeout(() => synth.triggerAttackRelease('G5', '4n'), 180);
+                }
+            } catch (e) {
+                // Abaikan jika browser memblokir autoplay audio
+            }
+        }
+
+        // =========================================================================
+        // 8. ULTRADIAN FOCUS TIMER (45 / 90 MENIT)
+        // =========================================================================
+        let timerMinutes = 45;
+        let timerSecondsLeft = 45 * 60;
+        let timerInterval = null;
+        let isTimerRunning = false;
+        const RING_CIRCUMFERENCE = 2 * Math.PI * 52; // r=52 -> ~326.72
+
+        window.setTimerPreset = function(mins) {
+            if (isTimerRunning) {
+                showToast('Hentikan timer terlebih dahulu sebelum mengganti durasi.', 'warning');
+                return;
+            }
+            timerMinutes = mins;
+            timerSecondsLeft = mins * 60;
+            updateTimerDisplay();
+
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.className = 'preset-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 transition';
+            });
+            const activeBtn = document.getElementById(`preset-${mins}`);
+            if (activeBtn) {
+                activeBtn.className = 'preset-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm transition';
+            }
+        };
+
+        window.toggleFocusTimer = function() {
+            const startBtn = document.getElementById('timer-start-btn');
+            const stateLabel = document.getElementById('timer-state-label');
+
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                startBtn.textContent = 'Lanjutkan';
+                stateLabel.textContent = 'Dijeda';
+            } else {
+                isTimerRunning = true;
+                startBtn.textContent = 'Jeda Sesi';
+                stateLabel.textContent = 'Mode Eksekusi Dalam (Prefrontal Aktif)';
+
+                timerInterval = setInterval(() => {
+                    if (timerSecondsLeft > 0) {
+                        timerSecondsLeft--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        startBtn.textContent = 'Mulai Sesi';
+                        stateLabel.textContent = 'Sesi Tuntas!';
+                        playGentleChime();
+                        recordCompletedFocusSession(timerMinutes);
+                        resetFocusTimer();
+                    }
+                }, 1000);
+            }
+        };
+
+        window.resetFocusTimer = function() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerSecondsLeft = timerMinutes * 60;
+            document.getElementById('timer-start-btn').textContent = 'Mulai Sesi';
+            document.getElementById('timer-state-label').textContent = 'Siap Eksekusi';
+            updateTimerDisplay();
+        };
+
+        window.completeFocusSessionManual = function() {
+            const elapsedSeconds = (timerMinutes * 60) - timerSecondsLeft;
+            const recordedMins = elapsedSeconds >= 60 ? Math.round(elapsedSeconds / 60) : timerMinutes;
+            recordCompletedFocusSession(recordedMins);
+            resetFocusTimer();
+        };
+
+        function recordCompletedFocusSession(minutes) {
+            const dateStr = window.appState.selectedDate;
+            const record = getOrCreateDailyRecord(dateStr);
+            const taskInput = document.getElementById('focus-task-input');
+            const taskName = taskInput.value.trim() || 'Blok Kognitif Mendalam';
+
+            record.focusSessions.push({
+                id: 'fs_' + Date.now(),
+                task: taskName,
+                minutes: minutes,
+                time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            });
+
+            taskInput.value = '';
+            renderAllUI();
+            syncDailyRecordToCloud(dateStr);
+            showToast(`Sesi fokus ${minutes} menit berhasil dicatat!`, 'success');
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSecondsLeft / 60);
+            const secs = timerSecondsLeft % 60;
+            document.getElementById('timer-display').textContent =
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            const totalSeconds = timerMinutes * 60;
+            const progressRatio = timerSecondsLeft / totalSeconds;
+            const offset = RING_CIRCUMFERENCE * (1 - progressRatio);
+            const ring = document.getElementById('timer-progress-ring');
+            if (ring) {
+                ring.style.strokeDashoffset = offset;
+            }
+        }
+
+        // =========================================================================
+        // 9. MATRIKS KEPUTUSAN 10-10-10 & JURNAL MUHASABAH
+        // =========================================================================
+        window.updateDecisionScore = function() {
+            const impact = parseInt(document.getElementById('dm-impact').value, 10);
+            const risk = parseInt(document.getElementById('dm-risk').value, 10);
+            document.getElementById('dm-impact-val').textContent = impact;
+            document.getElementById('dm-risk-val').textContent = risk;
+
+            const total = impact + risk;
+            const verdictEl = document.getElementById('dm-verdict');
+            if (total >= 15) {
+                verdictEl.textContent = 'Eksekusi Sekarang (Prioritas Mutlak — Jangan Negosiasi)';
+            } else if (total >= 10) {
+                verdictEl.textContent = 'Jadwalkan Blok Waktu Spesifik Hari Ini';
+            } else {
+                verdictEl.textContent = 'Eliminasi / Delegasikan (Bukan Prioritas Prinsip)';
+            }
+        };
+
+        window.saveDecisionLog = function() {
+            const dilemma = document.getElementById('dm-dilemma').value.trim();
+            if (!dilemma) {
+                showToast('Tuliskan dilema atau dorongan yang sedang kamu hadapi.', 'warning');
+                return;
+            }
+            const entry = {
+                id: 'dec_' + Date.now(),
+                date: window.appState.selectedDate,
+                dilemma: dilemma,
+                m10: document.getElementById('dm-10m').value.trim(),
+                mo10: document.getElementById('dm-10mo').value.trim(),
+                y10: document.getElementById('dm-10y').value.trim(),
+                verdict: document.getElementById('dm-verdict').textContent
+            };
+
+            window.appState.decisions.unshift(entry);
+            if (window.appState.decisions.length > 30) window.appState.decisions.pop();
+
+            document.getElementById('dm-dilemma').value = '';
+            document.getElementById('dm-10m').value = '';
+            document.getElementById('dm-10mo').value = '';
+            document.getElementById('dm-10y').value = '';
+
+            renderDecisionHistory();
+            syncProfileToCloud();
+            showToast('Analisis keputusan 10-10-10 tersimpan.', 'success');
+        };
+
+        window.saveMuhasabah = function() {
+            const dateStr = window.appState.selectedDate;
+            const record = getOrCreateDailyRecord(dateStr);
+            record.muhasabah = {
+                win: document.getElementById('muhasabah-win').value.trim(),
+                trigger: document.getElementById('muhasabah-trigger').value.trim(),
+                fix: document.getElementById('muhasabah-fix').value.trim()
+            };
+            document.getElementById('muhasabah-saved-status').textContent = 'Tersimpan pukul ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            syncDailyRecordToCloud(dateStr);
+            showToast('Audit Muhasabah malam berhasil disimpan.', 'success');
+        };
+
+        // =========================================================================
+        // 10. RENDER UI UTAMA
+        // =========================================================================
+        function renderAllUI() {
+            const dateStr = window.appState.selectedDate;
+            const record = getOrCreateDailyRecord(dateStr);
+
+            // Header tanggal
+            document.getElementById('date-picker').value = dateStr;
+            const isToday = dateStr === getTodayDateString();
+            document.getElementById('current-date-label').textContent =
+                `${formatDateIndo(dateStr)} ${isToday ? '• Hari Ini' : ''}`;
+
+            // Render Protokol Pagi
+            const protocolListEl = document.getElementById('morning-protocol-list');
+            protocolListEl.innerHTML = DEFAULT_MORNING_PROTOCOLS.map(p => {
+                const checked = !!record.protocols?.[p.id];
+                return `
+                    <div onclick="toggleMorningProtocol('${p.id}')" class="cursor-pointer p-3.5 rounded-xl border transition flex items-start gap-3 ${checked ? 'bg-sage-50/80 dark:bg-sage-950/30 border-sage-300 dark:border-sage-800' : 'bg-stone-50/70 dark:bg-zinc-800/40 border-zinc-200/70 dark:border-zinc-800 hover:border-sage-300'}">
+                        <div class="mt-0.5 w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition ${checked ? 'bg-sage-600 border-sage-600 text-white' : 'bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-600'}">
+                            ${checked ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>' : ''}
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-xs sm:text-sm font-semibold ${checked ? 'line-through text-zinc-500 dark:text-zinc-400' : 'text-zinc-800 dark:text-zinc-100'}">${p.title}</p>
+                            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">${p.desc}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Render Energy Selector
+            const energySelectorEl = document.getElementById('energy-selector');
+            energySelectorEl.innerHTML = [1, 2, 3, 4, 5].map(num => {
+                const active = (record.energy || 3) === num;
+                return `
+                    <button type="button" onclick="setEnergyRating(${num})" class="py-1.5 rounded-lg text-xs font-mono font-semibold border transition ${active ? 'bg-sage-600 text-white border-sage-600' : 'bg-stone-50 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:border-sage-400'}">
+                        ${num}
+                    </button>
+                `;
+            }).join('');
+            document.getElementById('energy-label').textContent = `${record.energy || 3} / 5`;
+
+            // Mood & Tidur
+            document.getElementById('mood-select').value = record.mood || 'tenang';
+            document.getElementById('sleep-compliance-toggle').checked = !!record.sleepBeforeTarget;
+
+            // Implementation Intentions
+            document.getElementById('if-trigger-input').value = record.ifTrigger || '';
+            document.getElementById('then-action-input').value = record.thenAction || '';
+            document.getElementById('intention-executed-check').checked = !!record.intentionExecuted;
+
+            // Render Habits Grid + Hitung Total Repetisi Saraf Sepanjang Waktu
+            const habitsGridEl = document.getElementById('habits-grid');
+            habitsGridEl.innerHTML = window.appState.habits.map(h => {
+                const checked = !!record.habits?.[h.id];
+                const totalReps = Object.values(window.appState.dailyRecords).filter(r => r.habits?.[h.id]).length;
+                return `
+                    <div class="p-3.5 rounded-xl border transition flex items-center justify-between gap-3 ${checked ? 'bg-sage-50/70 dark:bg-sage-950/30 border-sage-300 dark:border-sage-800' : 'bg-stone-50/60 dark:bg-zinc-800/40 border-zinc-200/70 dark:border-zinc-800'}">
+                        <div onclick="toggleHabitItem('${h.id}')" class="flex items-center gap-3 flex-1 cursor-pointer">
+                            <div class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition ${checked ? 'bg-sage-600 border-sage-600 text-white' : 'bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-600'}">
+                                ${checked ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>' : ''}
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm font-semibold ${checked ? 'line-through text-zinc-500 dark:text-zinc-400' : 'text-zinc-800 dark:text-zinc-100'}">${h.name}</p>
+                                <span class="text-[11px] font-mono text-sage-700 dark:text-sage-400">${totalReps}x repetisi saraf</span>
+                            </div>
+                        </div>
+                        <button onclick="deleteHabitItem('${h.id}')" title="Hapus" class="p-1.5 text-zinc-400 hover:text-red-500 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            // Update Skor Harian & Progress Bar
+            const score = calculateDailyScore(record);
+            document.getElementById('daily-score-display').textContent = `${score}%`;
+            document.getElementById('daily-progress-bar').style.width = `${score}%`;
+
+            const completedProt = DEFAULT_MORNING_PROTOCOLS.filter(p => record.protocols?.[p.id]).length;
+            const completedHab = window.appState.habits.filter(h => record.habits?.[h.id]).length;
+            const totalFocusMins = (record.focusSessions || []).reduce((acc, s) => acc + (s.minutes || 0), 0);
+
+            document.getElementById('protocol-count-label').textContent = `Protokol Pagi: ${completedProt}/${DEFAULT_MORNING_PROTOCOLS.length}`;
+            document.getElementById('habit-count-label').textContent = `Kebiasaan Inti: ${completedHab}/${window.appState.habits.length}`;
+            document.getElementById('focus-count-label').textContent = `Blok Fokus: ${totalFocusMins} Menit`;
+
+            let statusText = 'Mulai dari 1 langkah kecil hari ini';
+            if (score >= 80) statusText = 'Kendali Diri Tinggi — Jalur Saraf Menguat';
+            else if (score >= 50) statusText = 'Momentum Terbentuk — Pertahankan Ritme';
+            else if (score > 0) statusText = 'Inisiasi Awal Tercatat';
+            document.getElementById('daily-score-status').textContent = statusText;
+
+            // Render Focus Logs
+            document.getElementById('focus-log-date').textContent = isToday ? 'Hari Ini' : dateStr;
+            const focusListEl = document.getElementById('focus-sessions-list');
+            if (!record.focusSessions || record.focusSessions.length === 0) {
+                focusListEl.innerHTML = `<p class="text-xs text-zinc-400 py-4 text-center">Belum ada blok fokus tercatat pada tanggal ini.</p>`;
+            } else {
+                focusListEl.innerHTML = record.focusSessions.map(s => `
+                    <div class="p-3 rounded-xl bg-stone-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-zinc-800 dark:text-zinc-100">${s.task}</p>
+                            <span class="text-[11px] text-zinc-500">Selesai pukul ${s.time}</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-sage-100 dark:bg-sage-900/50 text-sage-800 dark:text-sage-300 font-mono text-xs font-semibold">${s.minutes}m</span>
+                    </div>
+                `).join('');
+            }
+
+            // Muhasabah Fields
+            document.getElementById('muhasabah-win').value = record.muhasabah?.win || '';
+            document.getElementById('muhasabah-trigger').value = record.muhasabah?.trigger || '';
+            document.getElementById('muhasabah-fix').value = record.muhasabah?.fix || '';
+
+            renderDecisionHistory();
+            checkBehavioralContinuityAlert();
+        }
+
+        function renderDecisionHistory() {
+            const listEl = document.getElementById('decision-history-list');
+            if (!window.appState.decisions || window.appState.decisions.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-zinc-400">Belum ada catatan matriks keputusan.</p>`;
+                return;
+            }
+            listEl.innerHTML = window.appState.decisions.slice(0, 5).map(d => `
+                <div class="p-2.5 rounded-xl bg-stone-50 dark:bg-zinc-800/50 border border-zinc-200/50 dark:border-zinc-700/50">
+                    <div class="flex justify-between items-center text-[10px] text-zinc-400 font-mono">
+                        <span>${d.date}</span>
+                        <span class="text-sage-600 dark:text-sage-400 font-semibold">${d.verdict}</span>
+                    </div>
+                    <p class="text-xs font-medium text-zinc-800 dark:text-zinc-200 mt-1">${d.dilemma}</p>
+                </div>
+            `).join('');
+        }
+
+        // Peringatan Neuro-Behavioral: Aturan Riset Phillippa Lally (Jangan putus 2 hari berturut-turut)
+        function checkBehavioralContinuityAlert() {
+            const today = getTodayDateString();
+            const [y, m, d] = today.split('-').map(Number);
+            const yesterdayObj = new Date(y, m - 1, d - 1);
+            const offset = yesterdayObj.getTimezoneOffset() * 60000;
+            const yesterdayStr = new Date(yesterdayObj - offset).toISOString().split('T')[0];
+
+            const yesterdayRec = window.appState.dailyRecords[yesterdayStr];
+            const todayRec = window.appState.dailyRecords[today];
+
+            const yesterdayScore = calculateDailyScore(yesterdayRec);
+            const todayScore = calculateDailyScore(todayRec);
+
+            const banner = document.getElementById('smart-alert-banner');
+            const desc = document.getElementById('smart-alert-desc');
+
+            // Jika kemarin skor < 30% dan hari ini belum mulai
+            if (Object.keys(window.appState.dailyRecords).length > 1 && yesterdayScore < 30 && todayScore < 30) {
+                banner.classList.remove('hidden');
+                desc.textContent = 'Riset UCL (Phillippa Lally) menunjukkan melewatkan 1 hari tidak merusak pembentukan karakter, tetapi melewatkan 2 hari berturut-turut mulai melemahkan jalur saraf baru. Cukup selesaikan 1 protokol kecil hari ini untuk menjaga rantai tetap hidup.';
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 11. ANALITIK & GRAFIK (HARIAN, MINGGUAN, BULANAN 90 HARI HEATMAP)
+        // =========================================================================
+        let weeklyChartInstance = null;
+        let energyChartInstance = null;
+
+        function getLastNDates(n) {
+            const dates = [];
+            const now = new Date();
+            for (let i = n - 1; i >= 0; i--) {
+                const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+                const offset = d.getTimezoneOffset() * 60000;
+                dates.push(new Date(d - offset).toISOString().split('T')[0]);
+            }
+            return dates;
+        }
+
+        function renderAnalytics() {
+            const last7 = getLastNDates(7);
+            const last30 = getLastNDates(30);
+            const last90 = getLastNDates(90);
+
+            // 1. Hitung Metrik Ringkasan
+            const scores7 = last7.map(d => calculateDailyScore(window.appState.dailyRecords[d]));
+            const avg7 = Math.round(scores7.reduce((a, b) => a + b, 0) / 7);
+            document.getElementById('stat-weekly-avg').textContent = `${avg7}%`;
+
+            const activeDaysTotal = Object.values(window.appState.dailyRecords).filter(r => calculateDailyScore(r) >= 40).length;
+            document.getElementById('stat-total-days').textContent = `${activeDaysTotal} Hari`;
+
+            const sleepCompliant30 = last30.filter(d => window.appState.dailyRecords[d]?.sleepBeforeTarget).length;
+            const sleepRate = Math.round((sleepCompliant30 / 30) * 100);
+            document.getElementById('stat-sleep-rate').textContent = `${sleepRate}%`;
+
+            const totalFocusMins30 = last30.reduce((sum, d) => {
+                const sessions = window.appState.dailyRecords[d]?.focusSessions || [];
+                return sum + sessions.reduce((sAcc, s) => sAcc + (s.minutes || 0), 0);
+            }, 0);
+            document.getElementById('stat-focus-hours').textContent = `${(totalFocusMins30 / 60).toFixed(1)} Jam`;
+
+            // 2. Render Grafik Mingguan (Chart.js)
+            const isDark = document.documentElement.classList.contains('dark');
+            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+            const textColor = isDark ? '#a1a1aa' : '#52525b';
+
+            const labels7 = last7.map(d => d.slice(5)); // MM-DD
+            const energies7 = last7.map(d => window.appState.dailyRecords[d]?.energy || 0);
+            const focusMins7 = last7.map(d => {
+                const sessions = window.appState.dailyRecords[d]?.focusSessions || [];
+                return sessions.reduce((acc, s) => acc + (s.minutes || 0), 0);
+            });
+
+            if (weeklyChartInstance) weeklyChartInstance.destroy();
+            const ctx1 = document.getElementById('weeklyConsistencyChart').getContext('2d');
+            weeklyChartInstance = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: labels7,
+                    datasets: [{
+                        label: 'Skor Kendali Diri (%)',
+                        data: scores7,
+                        backgroundColor: '#537c65',
+                        borderRadius: 8,
+                        maxBarThickness: 32
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } }
+                    }
+                }
+            });
+
+            if (energyChartInstance) energyChartInstance.destroy();
+            const ctx2 = document.getElementById('energyFocusChart').getContext('2d');
+            energyChartInstance = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: labels7,
+                    datasets: [
+                        {
+                            label: 'Menit Fokus',
+                            data: focusMins7,
+                            borderColor: '#c48642',
+                            backgroundColor: 'rgba(196, 134, 66, 0.15)',
+                            tension: 0.35,
+                            fill: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Energi (1-5)',
+                            data: energies7,
+                            borderColor: '#537c65',
+                            borderDash: [4, 4],
+                            tension: 0.35,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } },
+                    scales: {
+                        y: { type: 'linear', position: 'left', beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
+                        y1: { type: 'linear', position: 'right', min: 0, max: 5, grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } }
+                    }
+                }
+            });
+
+            // 3. Render Heatmap 90 Hari
+            const heatmapEl = document.getElementById('heatmap-container');
+            heatmapEl.innerHTML = last90.map(dateStr => {
+                const sc = calculateDailyScore(window.appState.dailyRecords[dateStr]);
+                let colorClass = 'bg-zinc-100 dark:bg-zinc-800 border-zinc-200/80 dark:border-zinc-700/80';
+                if (sc >= 80) colorClass = 'bg-sage-600 dark:bg-sage-500 border-sage-700';
+                else if (sc >= 50) colorClass = 'bg-sage-400 dark:bg-sage-700 border-sage-500';
+                else if (sc > 0) colorClass = 'bg-sage-200 dark:bg-sage-900 border-sage-300';
+
+                return `
+                    <div
+                        onmouseenter="showHeatmapDetail('${dateStr}', ${sc})"
+                        onclick="showHeatmapDetail('${dateStr}', ${sc})"
+                        class="aspect-square rounded-sm border cursor-pointer transition-transform hover:scale-125 ${colorClass}"
+                        title="${dateStr}: ${sc}%">
+                    </div>
+                `;
+            }).join('');
+
+            // 4. Behavioral Feedback Engine (Analisis Korelasi Data Nyata)
+            generateBehavioralFeedback(last14 = getLastNDates(14));
+        }
+
+        window.showHeatmapDetail = function(dateStr, score) {
+            const rec = window.appState.dailyRecords[dateStr];
+            const focusMins = (rec?.focusSessions || []).reduce((a, s) => a + (s.minutes || 0), 0);
+            document.getElementById('heatmap-hover-info').textContent =
+                `Tanggal ${formatDateIndo(dateStr)} — Skor Kendali Diri: ${score}% | Fokus: ${focusMins} menit | Tidur <22.30: ${rec?.sleepBeforeTarget ? 'Ya' : 'Tidak'}`;
+        };
+
+        function generateBehavioralFeedback(dates) {
+            const container = document.getElementById('behavioral-feedback-list');
+            const feedbacks = [];
+
+            const recordsWithSleep = dates.map(d => window.appState.dailyRecords[d]).filter(Boolean);
+            const goodSleepDays = recordsWithSleep.filter(r => r.sleepBeforeTarget);
+            const lateSleepDays = recordsWithSleep.filter(r => !r.sleepBeforeTarget);
+
+            if (goodSleepDays.length > 0 && lateSleepDays.length > 0) {
+                const avgGood = Math.round(goodSleepDays.reduce((a, r) => a + calculateDailyScore(r), 0) / goodSleepDays.length);
+                const avgLate = Math.round(lateSleepDays.reduce((a, r) => a + calculateDailyScore(r), 0) / lateSleepDays.length);
+                const diff = avgGood - avgLate;
+
+                if (diff > 0) {
+                    feedbacks.push({
+                        title: 'Korelasi Tidur Malam & Eksekusi Pagi',
+                        text: `Data menunjukkan saat kamu tidur sebelum pukul 22.30, skor kendali dirimu rata-rata ${avgGood}% — lebih tinggi ${diff}% dibandingkan saat begadang (${avgLate}%). Disiplin pagi dimulai dari batas malam.`
+                    });
+                }
+            }
+
+            // Cek eksekusi meski energi rendah
+            const lowEnergyActiveDays = recordsWithSleep.filter(r => (r.energy || 3) <= 2 && calculateDailyScore(r) >= 50);
+            if (lowEnergyActiveDays.length > 0) {
+                feedbacks.push({
+                    title: 'Bukti Kemandirian dari Mood & Energi',
+                    text: `Kamu berhasil menuntaskan minimal 50% target di ${lowEnergyActiveDays.length} hari ketika energi fisikmu rendah (skor 1–2). Ini bukti nyata bahwa prinsipmu mulai mengalahkan ketergantungan pada motivasi.`
+                });
+            }
+
+            if (feedbacks.length === 0) {
+                feedbacks.push({
+                    title: 'Kalibrasi Data Sedang Berjalan',
+                    text: 'Terus isi kepatuhan jam tidur malam, energi pagi, dan blok fokus selama 3–5 hari ke depan. Sistem akan memetakan pola hubungan antara jam tidurmu dan ketahanan fokusmu.'
+                });
+                feedbacks.push({
+                    title: 'Prinsip Otomatisasi Basal Ganglia',
+                    text: 'Jangan terpaku pada target 60 hari sebagai garis finis. Fokuslah menjaga stabilitas pemicu lingkungan (meletakkan ponsel jauh dari kasur) agar jalur saraf baru menguat otomatis.'
+                });
+            }
+
+            container.innerHTML = feedbacks.map(f => `
+                <div class="p-4 rounded-xl bg-stone-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-700/60">
+                    <h4 class="text-xs font-bold text-zinc-900 dark:text-zinc-100">${f.title}</h4>
+                    <p class="text-xs text-zinc-600 dark:text-zinc-400 mt-1.5 leading-relaxed">${f.text}</p>
+                </div>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 12. SINKRONISASI, SIMULASI DATA, EXPORT & IMPORT JSON
+        // =========================================================================
+        window.copyUserId = function() {
+            const uid = document.getElementById('user-uid-display').textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = uid;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('ID Ruang Kerja disalin ke clipboard.', 'success');
+        };
+
+        window.exportDataJSON = function() {
+            const payload = {
+                app: 'Karsa — Behavioral & Self-Mastery OS',
+                exportedAt: new Date().toISOString(),
+                habits: window.appState.habits,
+                dailyRecords: window.appState.dailyRecords,
+                decisions: window.appState.decisions
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `karsa-backup-${getTodayDateString()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File cadangan JSON berhasil diunduh.', 'success');
+        };
+
+        window.importDataJSON = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.habits) window.appState.habits = parsed.habits;
+                    if (parsed.dailyRecords) window.appState.dailyRecords = parsed.dailyRecords;
+                    if (parsed.decisions) window.appState.decisions = parsed.decisions;
+
+                    renderAllUI();
+                    await syncProfileToCloud();
+                    for (const dStr of Object.keys(window.appState.dailyRecords)) {
+                        await syncDailyRecordToCloud(dStr);
+                    }
+                    showToast('Data cadangan berhasil dipulihkan & disinkronkan!', 'success');
+                } catch (err) {
+                    showToast('Format file JSON tidak valid.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        };
+
+        window.seedSampleData = async function() {
+            const dates14 = getLastNDates(14);
+            const sampleTasks = ['Menyusun Kerangka Riset', 'Deep Work Analisis Masalah', 'Membaca Literatur Utama', 'Evaluasi Proyek & Eksekusi'];
+
+            dates14.forEach((dStr, idx) => {
+                // Simulasikan progres bertahap dari hari yang sempat bolong hingga mulai konsisten
+                const isGoodSleep = idx % 3 !== 0;
+                const energy = isGoodSleep ? 4 : 2;
+                const focusMins = isGoodSleep ? 90 : (idx % 2 === 0 ? 45 : 0);
+
+                window.appState.dailyRecords[dStr] = {
+                    date: dStr,
+                    protocols: {
+                        p1: true,
+                        p2: true,
+                        p3: isGoodSleep,
+                        p4: idx > 3,
+                        p5: isGoodSleep
+                    },
+                    habits: {
+                        h1: true,
+                        h2: idx % 2 === 0,
+                        h3: isGoodSleep,
+                        h4: isGoodSleep
+                    },
+                    energy: energy,
+                    mood: isGoodSleep ? 'tenang' : 'berat',
+                    sleepBeforeTarget: isGoodSleep,
+                    ifTrigger: 'Selesai Subuh pukul 04.50',
+                    thenAction: 'Duduk di meja kerja dan mulai 1 blok fokus 45 menit',
+                    intentionExecuted: isGoodSleep,
+                    focusSessions: focusMins > 0 ? [{
+                        id: 'sim_' + idx,
+                        task: sampleTasks[idx % sampleTasks.length],
+                        minutes: focusMins,
+                        time: '06:00'
+                    }] : [],
+                    muhasabah: {
+                        win: 'Berhasil bangun tanpa snooze alarm',
+                        trigger: 'Notifikasi ponsel di malam hari',
+                        fix: 'Menaruh ponsel di luar kamar sebelum pukul 22.00'
+                    }
+                };
+            });
+
+            renderAllUI();
+            if (!document.getElementById('tab-analitik').classList.contains('hidden')) {
+                renderAnalytics();
+            }
+            for (const dStr of dates14) {
+                await syncDailyRecordToCloud(dStr);
+            }
+            showToast('Data simulasi 14 hari dimuat. Buka tab Analitik untuk melihat grafiknya.', 'success');
+        };
+
+        window.confirmClearAllData = function() {
+            showConfirmModal(
+                'Reset Seluruh Data?',
+                'Semua riwayat harian, sesi fokus, dan jurnal muhasabah akan dikosongkan.',
+                () => {
+                    window.appState.dailyRecords = {};
+                    window.appState.decisions = [];
+                    window.appState.habits = [...DEFAULT_HABITS];
+                    renderAllUI();
+                    syncProfileToCloud();
+                    showToast('Seluruh data berhasil direset.', 'info');
+                }
+            );
+        };
+
+        // =========================================================================
+        // 13. BOOTSTRAP APLIKASI SAAT HALAMAN DIMUAT
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            updateTimerDisplay();
+            updateDecisionScore();
+            renderAllUI();
+            initFirebaseSync();
+        });
+    </script>
+</body>
+</html>
